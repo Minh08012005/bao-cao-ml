@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="vi" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giải ngố Machine Learning: Phát hiện Ý định Xuyên miền</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <!-- Thêm MathJax để render công thức toán học -->
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: [
+            ["$", "$"],
+            ["\\(", "\\)"],
+          ],
+        },
+      };
+    </script>
+    <script
+      id="MathJax-script"
+      async
+      src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"
+    ></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .gradient-text {
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .math-block {
+        overflow-x: auto;
+        padding: 0.5rem 0;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-200 selection:text-blue-900"
+  >
+    <!-- Header / Navigation -->
+    <nav
+      class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+          <div
+            class="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 gradient-text"
+          >
+            <i class="fas fa-brain mr-2 text-blue-600"></i>ML Report
+          </div>
+          <div
+            class="hidden lg:flex space-x-6 text-sm font-medium text-slate-600"
+          >
+            <a href="#phan1" class="hover:text-blue-600 transition"
+              >1. Bối cảnh & Bài toán</a
+            >
+            <a href="#phan2" class="hover:text-blue-600 transition"
+              >2. Thuật toán (Naive Bayes & SGD)</a
+            >
+            <a href="#phan3" class="hover:text-blue-600 transition"
+              >3. Dữ liệu</a
+            >
+            <a href="#phan4" class="hover:text-blue-600 transition"
+              >4. Mô hình Thực nghiệm</a
+            >
+            <a href="#phan5" class="hover:text-blue-600 transition"
+              >5. Kết quả & Phân tích lỗi</a
+            >
+            <a href="#phan6" class="hover:text-blue-600 transition"
+              >6. Tổng kết</a
+            >
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header
+      class="max-w-4xl mx-auto pt-16 pb-12 px-4 sm:px-6 lg:px-8 text-center"
+    >
+      <h1
+        class="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-4"
+      >
+        Phát hiện Ý định Xuyên miền trên Diễn đàn
+      </h1>
+      <p class="text-lg text-slate-600 mb-8 max-w-2xl mx-auto">
+        Giải thích chi tiết bài báo khoa học "Cross-Domain Intention Detection
+        in Discussion Forums". Sự kết hợp giữa Naive Bayes và Tối ưu hóa SGD.
+      </p>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 space-y-12">
+      <!-- Phần 1 -->
+      <section
+        id="phan1"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            1
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Bối cảnh & Giới thiệu bài toán
+          </h2>
+        </div>
+        <div class="p-6 md:p-8">
+          <p class="mb-4">
+            Sự bùng nổ của các nền tảng <strong>Web 2.0</strong> (blog, mạng xã
+            hội, diễn đàn Internet) đã tạo ra một khối lượng nội dung khổng lồ
+            do người dùng tạo ra (User-Generated Content). Đây là "mỏ vàng" cho
+            các hoạt động tiếp thị và quảng cáo thông minh.
+          </p>
+          <p class="mb-6">
+            Bài toán của chúng ta là:
+            <strong
+              >Làm sao để một hệ thống tự động đọc hàng ngàn bình luận trên diễn
+              đàn và "bắt mạch" được ai đang thực sự có ý định mua sắm?</strong
+            >
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-indigo-50 rounded-xl p-5 border border-indigo-100">
+              <div
+                class="flex items-center gap-2 mb-3 text-indigo-700 font-semibold"
+              >
+                <i class="fas fa-sign-in-alt"></i> Đầu vào (Input)
+              </div>
+              <p class="text-sm">
+                Một đoạn văn bản (bài đăng) trên các diễn đàn. Thách thức lớn là
+                văn bản này thường rất nhiễu: chứa từ viết tắt, tên riêng, lỗi
+                đánh máy và thường chỉ có 1-2 câu ngắn chứa ý định thực sự giữa
+                một đoạn văn rất dài.
+              </p>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-5 border border-emerald-100">
+              <div
+                class="flex items-center gap-2 mb-3 text-emerald-700 font-semibold"
+              >
+                <i class="fas fa-sign-out-alt"></i> Đầu ra (Output)
+              </div>
+              <p class="text-sm">Phân loại nhị phân (Binary Classification):</p>
+              <ul
+                class="list-disc list-inside text-sm mt-2 text-emerald-800 font-medium"
+              >
+                <li>Lớp Tích cực (+): Có ý định mua.</li>
+                <li>Lớp Tiêu cực (-): Không có ý định mua.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 2 -->
+      <section
+        id="phan2"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            2
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Ý tưởng & Nền tảng Thuật toán
+          </h2>
+        </div>
+        <div class="p-6 md:p-8 space-y-6">
+          <p>
+            Hệ thống được thiết kế theo luồng xử lý gồm 3 giai đoạn cốt lõi:
+          </p>
+
+          <!-- Step 1 -->
+          <div class="flex gap-4">
+            <div class="mt-1 flex-shrink-0 text-orange-500">
+              <i class="fas fa-database fa-lg"></i>
+            </div>
+            <div class="w-full">
+              <h3 class="font-bold text-lg text-slate-800">
+                Bước 1: Tổng hợp dữ liệu (Aggregation) vào Cơ sở tri thức
+              </h3>
+              <p class="text-slate-600 mt-1 text-sm">
+                Hệ thống trích xuất tri thức từ đa miền nguồn (những lĩnh vực đã
+                có sẵn dữ liệu học) vào một Cơ sở tri thức (Knowledge Base -
+                KB). Nó thống kê xem một từ $w$ xuất hiện bao nhiêu lần trong
+                các bài viết mang ý định tích cực hoặc tiêu cực ở các miền này.
+              </p>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="flex gap-4">
+            <div class="mt-1 flex-shrink-0 text-blue-500">
+              <i class="fas fa-calculator fa-lg"></i>
+            </div>
+            <div class="w-full">
+              <h3 class="font-bold text-lg text-slate-800">
+                Bước 2: Phân loại cơ bản với Naive Bayes
+              </h3>
+              <p class="text-slate-600 mt-1 text-sm mb-3">
+                Thuật toán này tính xác suất xem một bài đăng $d$ thuộc về nhãn
+                $c_j$ (Có hoặc Không có ý định) dựa trên các từ vựng xuất hiện
+                trong đó.
+              </p>
+              <div
+                class="bg-slate-100 rounded-lg p-4 text-sm border border-slate-200"
+              >
+                <p class="font-bold text-slate-700 mb-2">
+                  <i class="fas fa-microscope text-blue-500 mr-2"></i>Góc chuyên
+                  sâu: Định lý Bayes
+                </p>
+                <div class="math-block">
+                  $$ P(c_j|d) \approx \frac{\prod_{w \in d}
+                  P(w|c_j)P(c_j)}{P(d)} $$
+                </div>
+                <p class="mt-2 text-slate-600">
+                  Thay vì dùng tần suất từ vựng đơn thuần đếm được, mô hình sẽ
+                  dùng
+                  <strong>tần suất ảo (virtual counts - $X_{c_j, w}$)</strong>
+                  để có thể điểu chỉnh linh hoạt sự khác biệt giữa các miền.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="flex gap-4">
+            <div class="mt-1 flex-shrink-0 text-green-500">
+              <i class="fas fa-sliders-h fa-lg"></i>
+            </div>
+            <div class="w-full">
+              <h3 class="font-bold text-lg text-slate-800">
+                Bước 3: Lõi tối ưu hóa với thuật toán SGD
+              </h3>
+              <p class="text-slate-600 mt-1 text-sm mb-3">
+                Đây là <strong>"linh hồn" của bài báo</strong>. Nếu cứ cộng gộp
+                mù quáng dữ liệu từ Máy ảnh sang Điện thoại, mô hình sẽ bị sai
+                lệch phân phối. Thuật toán Stochastic Gradient Descent (SGD)
+                được dùng để cập nhật, tinh chỉnh lại các "tần suất ảo" sao cho
+                sai số là thấp nhất.
+              </p>
+              <div
+                class="bg-slate-100 rounded-lg p-4 text-sm border border-slate-200"
+              >
+                <p class="font-bold text-slate-700 mb-2">
+                  <i class="fas fa-microscope text-green-500 mr-2"></i>Góc
+                  chuyên sâu: Hàm mất mát (Loss Function) & Cập nhật
+                </p>
+                <p class="text-slate-600">
+                  Mục tiêu là với một bài đăng tích cực, hệ thống phải ép xác
+                  suất dự đoán âm tính xuống thấp nhất và dương tính lên cao
+                  nhất:
+                </p>
+                <div class="math-block">
+                  $$ F_{+,i} = \log P(-|d_i) - \log P(+|d_i) $$
+                </div>
+                <p class="text-slate-600 mt-2">
+                  Dùng SGD với tốc độ học (learning rate) $\gamma = 0.01$ để
+                  liên tục cập nhật tần suất ảo $X$ theo đạo hàm của hàm mất
+                  mát:
+                </p>
+                <div class="math-block">
+                  $$ X_{+,u}^{t} = X_{+,u}^{t-1} - \gamma \frac{\partial
+                  F_{+,i}}{\partial X_{+,u}} $$
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feature Selection -->
+          <div class="flex gap-4">
+            <div class="mt-1 flex-shrink-0 text-purple-500">
+              <i class="fas fa-filter fa-lg"></i>
+            </div>
+            <div class="w-full">
+              <h3 class="font-bold text-lg text-slate-800">
+                Bước Phụ: Lọc nhiễu bằng Information Gain (IG)
+              </h3>
+              <p class="text-slate-600 mt-1 text-sm mb-3">
+                Bài đăng trên mạng có vô vàn từ rác. Hàm xếp hạng đặc trưng IG
+                giúp đánh giá xem một từ mang lại bao nhiêu "thông tin giá trị"
+                để phân loại, từ đó loại bỏ các câu nhiễu.
+              </p>
+              <div
+                class="bg-slate-100 rounded-lg p-4 text-sm border border-slate-200"
+              >
+                <div class="math-block text-xs">
+                  $$ IG_2(f) = P(f)P(+|f)\log P(+|f) + P(f)P(-|f)\log P(-|f) +
+                  ... $$
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 3 -->
+      <section
+        id="phan3"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            3
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Nguồn gốc & Cấu trúc Dữ liệu
+          </h2>
+        </div>
+        <div class="p-6 md:p-8">
+          <p class="mb-6">
+            Tập dữ liệu chuẩn (Benchmark dataset) được cào từ các diễn đàn thảo
+            luận công nghệ thực tế. Có 4 lĩnh vực (miền), mỗi miền chứa đúng
+            1000 bài viết đã được con người gán nhãn thủ công cẩn thận.
+          </p>
+
+          <div class="overflow-x-auto rounded-lg border border-slate-200 mb-6">
+            <table class="w-full text-sm text-left text-slate-600">
+              <thead class="text-xs text-slate-700 uppercase bg-slate-100">
+                <tr>
+                  <th class="px-6 py-3">Lĩnh vực (Domain)</th>
+                  <th class="px-6 py-3 text-emerald-600">Có ý định mua (+)</th>
+                  <th class="px-6 py-3 text-red-600">Không có ý định (-)</th>
+                  <th class="px-6 py-3 font-bold">Tổng số</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-white border-b hover:bg-slate-50">
+                  <td class="px-6 py-4 font-medium text-slate-900">
+                    <i
+                      class="fas fa-mobile-alt w-5 text-center text-slate-400"
+                    ></i>
+                    Điện thoại (Cellphone)
+                  </td>
+                  <td class="px-6 py-4">184</td>
+                  <td class="px-6 py-4">816</td>
+                  <td class="px-6 py-4 font-bold">1000</td>
+                </tr>
+                <tr class="bg-white border-b hover:bg-slate-50">
+                  <td class="px-6 py-4 font-medium text-slate-900">
+                    <i class="fas fa-bolt w-5 text-center text-slate-400"></i>
+                    Điện tử (Electronics)
+                  </td>
+                  <td class="px-6 py-4">280</td>
+                  <td class="px-6 py-4">720</td>
+                  <td class="px-6 py-4 font-bold">1000</td>
+                </tr>
+                <tr class="bg-white border-b hover:bg-slate-50">
+                  <td class="px-6 py-4 font-medium text-slate-900">
+                    <i class="fas fa-camera w-5 text-center text-slate-400"></i>
+                    Máy ảnh (Camera)
+                  </td>
+                  <td class="px-6 py-4">282</td>
+                  <td class="px-6 py-4">718</td>
+                  <td class="px-6 py-4 font-bold">1000</td>
+                </tr>
+                <tr class="bg-white hover:bg-slate-50">
+                  <td class="px-6 py-4 font-medium text-slate-900">
+                    <i class="fas fa-tv w-5 text-center text-slate-400"></i>
+                    Tivi (TV)
+                  </td>
+                  <td class="px-6 py-4">263</td>
+                  <td class="px-6 py-4">737</td>
+                  <td class="px-6 py-4 font-bold">1000</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-sm italic text-slate-500 mb-8">
+            * Chú ý tính mất cân bằng dữ liệu: Số lượng bài viết KHÔNG có ý định
+            luôn áp đảo số lượng bài CÓ ý định, phản ánh đúng thực tế trên mạng
+            xã hội.
+          </p>
+
+          <h3 class="font-bold mb-4">Ví dụ cụ thể về Bài đăng:</h3>
+          <div class="space-y-4 text-sm">
+            <div
+              class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-lg shadow-sm"
+            >
+              <span class="font-bold text-emerald-700 block mb-1"
+                >Ví dụ 1: Positive (Có ý định mua Đầu đĩa)</span
+              >
+              "Xin chào.
+              <mark class="bg-emerald-200 font-semibold px-1 rounded"
+                >Vợ chồng tôi đang tìm mua một đầu đĩa blue-ray.</mark
+              >
+              Chúng tôi vừa thấy một món hời cho đầu đĩa Panasonic DMP-BD110EB
+              3D... Liệu có thể xem phim 3D trên TV cũ qua đầu đĩa này không?"
+            </div>
+            <div
+              class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-lg shadow-sm"
+            >
+              <span class="font-bold text-emerald-700 block mb-1"
+                >Ví dụ 2: Positive (Có ý định mua Loa)</span
+              >
+              "...Cái loa bên trái giờ đã hỏng rồi.
+              <mark class="bg-emerald-200 font-semibold px-1 rounded"
+                >Tôi đang tìm cách thay thế chúng bằng một hệ thống 2.0
+                khác.</mark
+              >
+              Hiện nay hệ thống loa 2.0 nào tốt nhất trong tầm giá 150 đô la?"
+            </div>
+            <div
+              class="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg shadow-sm"
+            >
+              <span class="font-bold text-red-700 block mb-1"
+                >Ví dụ 3: Negative (Than phiền lỗi, hỏi kỹ thuật)</span
+              >
+              "Chào mọi người. Chúng tôi có một chiếc Samsung Plasma 50 inch mua
+              được 3 năm... Gần đây tôi thấy logo Cartoon Network bị lưu ảnh
+              (screen burn) ở góc màn hình... Liệu cửa hàng có nhận sửa bảo hành
+              không? Có ai từng bị lưu ảnh màn hình thế này chưa?"
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 4 -->
+      <section
+        id="phan4"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            4
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Các Mô hình Thực nghiệm
+          </h2>
+        </div>
+        <div class="p-6 md:p-8">
+          <p class="mb-4 text-slate-700">
+            Để chứng minh sự vượt trội, nhóm tác giả tiến hành phương pháp kiểm
+            chứng <strong>10-fold cross-validation</strong> (chia dữ liệu miền
+            đích làm 10 phần: lấy 9 phần trộn chung với các miền nguồn để huấn
+            luyện, 1 phần còn lại để làm bài thi kiểm tra, lặp lại 10 vòng).
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-6">
+            <div
+              class="p-5 border border-slate-200 rounded-xl hover:shadow-md transition bg-slate-50"
+            >
+              <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <span
+                  class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-xs"
+                  >Mô hình 1</span
+                >
+                Baseline 1
+              </h3>
+              <p class="text-sm text-slate-600 mt-2">
+                <strong>Dữ liệu Train:</strong> 9/10 dữ liệu của miền mục
+                tiêu.<br />Chỉ học bằng dữ liệu nội bộ. Hoàn toàn không nhận sự
+                trợ giúp từ các miền khác.
+              </p>
+            </div>
+
+            <div
+              class="p-5 border border-slate-200 rounded-xl hover:shadow-md transition bg-slate-50"
+            >
+              <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <span
+                  class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-xs"
+                  >Mô hình 2</span
+                >
+                Baseline 2
+              </h3>
+              <p class="text-sm text-slate-600 mt-2">
+                <strong>Dữ liệu Train:</strong> Dữ liệu từ 3 miền nguồn.<br />Học
+                từ các miền khác rồi áp thẳng kiến thức sang miền đích mà không
+                cần học bất cứ dữ liệu nào của miền đích.
+              </p>
+            </div>
+
+            <div
+              class="p-5 border border-slate-200 rounded-xl hover:shadow-md transition bg-slate-50"
+            >
+              <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <span
+                  class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-xs"
+                  >Mô hình 3</span
+                >
+                Co-Class (SOTA cũ)
+              </h3>
+              <p class="text-sm text-slate-600 mt-2">
+                <strong>Dữ liệu Train:</strong> 3 miền nguồn + miền mục tiêu
+                không dán nhãn.<br />Học bán giám sát: Dùng 2 bộ phân loại luân
+                phiên chỉ bảo cho nhau bằng kỹ thuật bootstrapping.
+              </p>
+            </div>
+
+            <div
+              class="p-5 border border-slate-200 rounded-xl hover:shadow-md transition bg-slate-50"
+            >
+              <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <span
+                  class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-xs"
+                  >Mô hình 4</span
+                >
+                Combined
+              </h3>
+              <p class="text-sm text-slate-600 mt-2">
+                <strong>Dữ liệu Train:</strong> 3 miền nguồn + 9/10 miền mục
+                tiêu.<br />Hỗn hợp thập cẩm: Trộn chung và cộng gộp tất cả tần
+                suất từ vựng lại một cách cơ học.
+              </p>
+            </div>
+
+            <div
+              class="p-5 border-2 border-blue-400 bg-blue-50/50 rounded-xl shadow-md md:col-span-2 relative overflow-hidden"
+            >
+              <div
+                class="absolute top-0 right-0 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg"
+              >
+                Phương pháp Đề xuất
+              </div>
+              <h3 class="font-bold text-blue-800 text-lg">
+                Our Method (Naive Bayes + SGD)
+              </h3>
+              <p class="text-sm text-blue-900 mt-2 leading-relaxed">
+                Cũng dùng nguồn dữ liệu hỗn hợp như mô hình Combined (3 nguồn +
+                9/10 đích). Tuy nhiên, có các
+                <strong>siêu tham số tinh chỉnh</strong>:
+              </p>
+              <ul
+                class="list-disc list-inside text-sm text-blue-800 mt-2 font-medium"
+              >
+                <li>
+                  Chạy SGD để tự động điều chỉnh tầm quan trọng của các đặc
+                  trưng.
+                </li>
+                <li>Tốc độ học (Learning rate) $\gamma = 0.01$.</li>
+                <li>
+                  Lựa chọn đúng 2500 đặc trưng ở miền đích và 1500 đặc trưng ở
+                  mỗi miền nguồn dựa trên điểm Information Gain.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 5 -->
+      <section
+        id="phan5"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            5
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Kết quả Đánh giá & Phân tích Lỗi
+          </h2>
+        </div>
+        <div class="p-6 md:p-8">
+          <p class="mb-6">
+            Kết quả được so sánh dựa trên thang điểm
+            <strong>F1-score</strong> (chỉ số trung hòa cực kỳ quan trọng giữa
+            độ chính xác Precision và độ bao phủ Recall trong phân loại văn
+            bản).
+          </p>
+
+          <!-- Biểu đồ kết quả (CSS giả lập) -->
+          <div class="bg-slate-900 rounded-xl p-6 text-white mb-8 shadow-inner">
+            <h3
+              class="font-bold text-center mb-6 text-slate-200 text-lg border-b border-slate-700 pb-3"
+            >
+              So sánh Điểm F1-Score (%)
+            </h3>
+            <div class="space-y-5">
+              <!-- Cellphone -->
+              <div class="relative">
+                <div class="flex justify-between text-sm mb-1 text-slate-300">
+                  <span class="font-medium">Điện thoại</span>
+                  <span class="font-bold text-blue-400">67.95%</span>
+                </div>
+                <div class="h-5 bg-slate-800 rounded-full flex overflow-hidden">
+                  <div
+                    class="bg-slate-600 h-full flex items-center justify-start pl-2 text-xs"
+                    style="width: 61.97%"
+                  >
+                    Baseline 1 (61.97%)
+                  </div>
+                  <div class="bg-blue-500 h-full" style="width: 5.98%"></div>
+                </div>
+              </div>
+              <!-- Electronics -->
+              <div class="relative">
+                <div class="flex justify-between text-sm mb-1 text-slate-300">
+                  <span class="font-medium">Điện tử</span>
+                  <span class="font-bold text-blue-400">75.25%</span>
+                </div>
+                <div class="h-5 bg-slate-800 rounded-full flex overflow-hidden">
+                  <div
+                    class="bg-slate-600 h-full flex items-center justify-start pl-2 text-xs"
+                    style="width: 74.45%"
+                  >
+                    Combined (74.45%)
+                  </div>
+                  <div class="bg-blue-500 h-full" style="width: 0.8%"></div>
+                </div>
+              </div>
+              <!-- Camera -->
+              <div class="relative">
+                <div class="flex justify-between text-sm mb-1 text-slate-300">
+                  <span class="font-medium">Máy ảnh</span>
+                  <span class="font-bold text-blue-400">79.99%</span>
+                </div>
+                <div class="h-5 bg-slate-800 rounded-full flex overflow-hidden">
+                  <div
+                    class="bg-slate-600 h-full flex items-center justify-start pl-2 text-xs"
+                    style="width: 79.77%"
+                  >
+                    Co-Class (79.77%)
+                  </div>
+                  <div class="bg-blue-500 h-full" style="width: 0.22%"></div>
+                </div>
+              </div>
+              <!-- TV -->
+              <div class="relative">
+                <div class="flex justify-between text-sm mb-1 text-slate-300">
+                  <span class="font-medium">Ti vi</span>
+                  <span class="font-bold text-blue-400">83.24%</span>
+                </div>
+                <div class="h-5 bg-slate-800 rounded-full flex overflow-hidden">
+                  <div
+                    class="bg-slate-600 h-full flex items-center justify-start pl-2 text-xs"
+                    style="width: 81.42%"
+                  >
+                    Combined (81.42%)
+                  </div>
+                  <div class="bg-blue-500 h-full" style="width: 1.82%"></div>
+                </div>
+              </div>
+            </div>
+            <p class="mt-6 text-sm text-center text-slate-400 italic">
+              Mô hình đề xuất (Our Method) luôn đạt đỉnh F1-Score trên cả 4 miền
+              dữ liệu.
+            </p>
+          </div>
+
+          <h3
+            class="font-bold text-lg text-slate-800 mt-8 mb-4 flex items-center gap-2"
+          >
+            <i class="fas fa-search-plus text-red-500"></i> Phân tích lỗi (Error
+            Analysis)
+          </h3>
+          <p class="text-sm text-slate-600 mb-4">
+            Dù đạt kết quả cao nhất, hệ thống vẫn có những lúc chẩn đoán sai
+            lầm. Việc phân tích lý do sai giúp ta hiểu rõ giới hạn của Xử lý
+            ngôn ngữ tự nhiên (NLP) hiện tại:
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-orange-50 p-5 rounded-xl border border-orange-100">
+              <strong class="text-orange-800 block mb-3 text-lg"
+                >1. Dương tính giả (False Positives)</strong
+              >
+              <p class="text-sm text-orange-900 mb-2">
+                <em>Mô hình báo có ý định mua, nhưng thực tế là không.</em>
+              </p>
+              <ul class="text-sm list-disc pl-4 space-y-3 text-slate-700">
+                <li>
+                  <strong>Chia sẻ kinh nghiệm:</strong> "Tôi
+                  <em>khuyên ai đang tìm mua</em> máy ảnh nên thử Canon..."
+                  <br /><span class="text-slate-500 mt-1 block"
+                    >➥ Máy thấy cụm "tìm mua máy ảnh" nên nhầm, nhưng văn cảnh
+                    thực tế là một lời đánh giá (review) của người đã sở hữu sản
+                    phẩm.</span
+                  >
+                </li>
+                <li>
+                  <strong>Hỏi đáp kỹ thuật:</strong> "Liệu chiếc Pioneer 436 có
+                  thể được cân chỉnh ISF ngay từ đầu không?" <br /><span
+                    class="text-slate-500 mt-1 block"
+                    >➥ Lỗi do bài viết chứa đầy đủ tên mã sản phẩm chi tiết
+                    nhưng là thắc mắc cấu hình hậu mãi.</span
+                  >
+                </li>
+              </ul>
+            </div>
+
+            <div class="bg-purple-50 p-5 rounded-xl border border-purple-100">
+              <strong class="text-purple-800 block mb-3 text-lg"
+                >2. Âm tính giả (False Negatives)</strong
+              >
+              <p class="text-sm text-purple-900 mb-2">
+                <em>Có ý định mua nhưng mô hình lại bỏ sót.</em>
+              </p>
+              <ul class="text-sm list-disc pl-4 space-y-3 text-slate-700">
+                <li>
+                  <strong>Ý định không rõ ràng, ẩn ý:</strong> "Có ai biết loại
+                  khăn nào chuyên dùng để lau màn hình plasma không?"<br /><span
+                    class="text-slate-500 mt-1 block"
+                    >➥ Ngữ nghĩa sâu xa là người này đang muốn đi sắm một cái
+                    khăn lau. Tuy nhiên, thuật toán đếm từ lại không thấy các
+                    động từ mạnh hiển ngôn như "mua", "đặt hàng", "cần giá" nên
+                    đã bỏ qua.</span
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phần 6 -->
+      <section
+        id="phan6"
+        class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-24"
+      >
+        <div
+          class="border-b border-slate-100 bg-slate-50/50 p-6 flex items-center gap-4"
+        >
+          <div
+            class="bg-blue-100 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+          >
+            6
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800">
+            Kết luận & Đóng góp nhóm
+          </h2>
+        </div>
+        <div class="p-6 md:p-8">
+          <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 mb-8">
+            <h3 class="font-bold text-lg text-slate-800 mb-3">
+              <i class="fas fa-graduation-cap text-blue-600 mr-2"></i>Chốt lại
+              vấn đề:
+            </h3>
+            <p class="text-slate-700 leading-relaxed">
+              Bài báo đã chứng minh thành công một triết lý quan trọng trong
+              Transfer Learning:
+              <strong
+                >Hợp nhất dữ liệu là tốt, nhưng hợp nhất một cách có chọn lọc
+                mới là tốt nhất.</strong
+              >
+              Việc sử dụng SGD để tối ưu hóa tham số Naive Bayes giúp mô hình
+              tận dụng được lượng tri thức dồi dào từ các nguồn lĩnh vực khác,
+              đồng thời tự động triệt tiêu đi những sự "lệch pha" (nhiễu) so với
+              lĩnh vực đích mà nó đang nhắm tới.
+            </p>
+          </div>
+
+          <hr class="my-8 border-slate-200" />
+
+          <h3 class="font-bold text-xl text-slate-800 mb-6 text-center">
+            Bảng phân công & Đóng góp của nhóm
+          </h3>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Minh -->
+            <div
+              class="bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md transition hover:-translate-y-1 duration-300"
+            >
+              <div
+                class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"
+              >
+                <i class="fas fa-user-astronaut"></i>
+              </div>
+              <h4 class="font-bold text-lg text-slate-800">Minh</h4>
+              <div
+                class="text-xs font-bold text-blue-700 bg-blue-100 border border-blue-200 inline-block px-3 py-1 rounded-full mb-4"
+              >
+                Hoàn thành 100%
+              </div>
+              <p class="text-sm text-slate-600">
+                Phụ trách <strong>Phần 1 & 3</strong>: Lên bối cảnh Web 2.0,
+                định nghĩa rõ ràng Input/Output và trình bày cấu trúc, ví dụ của
+                Tập dữ liệu.
+              </p>
+            </div>
+
+            <!-- Tuân -->
+            <div
+              class="bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md transition hover:-translate-y-1 duration-300"
+            >
+              <div
+                class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"
+              >
+                <i class="fas fa-user-tie"></i>
+              </div>
+              <h4 class="font-bold text-lg text-slate-800">Tuân</h4>
+              <div
+                class="text-xs font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 inline-block px-3 py-1 rounded-full mb-4"
+              >
+                Hoàn thành 100%
+              </div>
+              <p class="text-sm text-slate-600">
+                Phụ trách <strong>Nửa đầu phần 2</strong>: Phân tích ý tưởng
+                Thích nghi miền, giải thích cơ chế Naive Bayes và bộ lọc nhiễu
+                Information Gain.
+              </p>
+            </div>
+
+            <!-- Phong -->
+            <div
+              class="bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md transition hover:-translate-y-1 duration-300"
+            >
+              <div
+                class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"
+              >
+                <i class="fas fa-user-ninja"></i>
+              </div>
+              <h4 class="font-bold text-lg text-slate-800">Phong</h4>
+              <div
+                class="text-xs font-bold text-amber-700 bg-amber-100 border border-amber-200 inline-block px-3 py-1 rounded-full mb-4"
+              >
+                Hoàn thành 100%
+              </div>
+              <p class="text-sm text-slate-600">
+                Phụ trách <strong>Nửa sau phần 2 & Phần 4</strong>: "Cân" mảng
+                toán học siêu khó của SGD, đạo hàm Loss function và cài đặt
+                thông số mô hình.
+              </p>
+            </div>
+
+            <!-- Hiếu -->
+            <div
+              class="bg-white border border-slate-200 rounded-xl p-5 text-center shadow-sm hover:shadow-md transition hover:-translate-y-1 duration-300"
+            >
+              <div
+                class="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"
+              >
+                <i class="fas fa-user-graduate"></i>
+              </div>
+              <h4 class="font-bold text-lg text-slate-800">Hiếu</h4>
+              <div
+                class="text-xs font-bold text-purple-700 bg-purple-100 border border-purple-200 inline-block px-3 py-1 rounded-full mb-4"
+              >
+                Hoàn thành 100%
+              </div>
+              <p class="text-sm text-slate-600">
+                Phụ trách <strong>Phần 5, 6 & Design</strong>: Trực quan hóa
+                điểm số, mổ xẻ các case Error Analysis (Lỗi đoán sai) và tổng
+                hợp UI Web.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm">
+      <p>
+        Báo cáo môn học Machine Learning © 2026 - Nhóm Minh, Tuân, Phong, Hiếu.
+      </p>
+      <p class="mt-2 text-xs text-slate-500">
+        Dựa trên bài báo khoa học "Cross-Domain Intention Detection in
+        Discussion Forums" (2017)
+      </p>
+    </footer>
+  </body>
+</html>
